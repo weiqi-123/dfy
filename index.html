@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>点点的 22 级生日关卡</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <audio id="bg-music" src="music.mp3" loop></audio>
+
+  <!-- HUD：实时引导（进度条 + 关卡节点） -->
+  <header class="hud" id="hud">
+    <div class="hud-left">
+      <div class="hud-mini">LEVEL 22</div>
+      <div class="hud-progress">
+        <div class="hud-progress-bar" id="hudProgressBar"></div>
+      </div>
+      <div class="hud-progress-text" id="hudProgressText">0%</div>
+    </div>
+
+    <nav class="hud-nodes" id="hudNodes" aria-label="关卡导航">
+      <button class="hud-node" data-target="hero" title="开场"></button>
+      <button class="hud-node" data-target="profile" title="关卡一"></button>
+      <button class="hud-node" data-target="stats" title="关卡二"></button>
+      <button class="hud-node" data-target="cards" title="关卡三"></button>
+      <button class="hud-node" data-target="board" title="留言板"></button>
+      <button class="hud-node" data-target="game" title="小游戏"></button>
+      <button class="hud-node" data-target="finale" title="结尾"></button>
+    </nav>
+  </header>
+
+  <!-- 显性彩蛋按钮：默认睡着，翻卡次数够才醒 -->
+  <button class="secret-trigger asleep" id="secretTrigger" title="★"></button>
+
+  <!-- Toast（成就/提示） -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <!-- 特效层（烟花/粒子容器） -->
+  <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+  <!-- 开场封面 -->
+  <section class="hero" id="hero" data-step="0">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <p class="hero-subtitle">FOR · 邓芳宇 · 点点</p>
+
+      <!-- 终极彩蛋：10秒内点击“22”三次触发入口 -->
+      <h1 class="hero-title" id="heroTitle">
+        LEVEL
+        <span id="hero22Hit" class="hero-22" aria-label="10秒内点击三次解锁">22</span>
+        <br />UNLOCKED
+      </h1>
+
+      <p class="hero-date">12 · 28 生日限定网页</p>
+      <p class="hero-text">
+        从第 1 级走到第 22 级，世界不一定总是温柔，<br />
+        但你慢慢变成了那个让世界变得更温柔的人。
+      </p>
+
+      <div class="hero-actions">
+        <button id="startBtn" class="btn primary">点这里开始闯关</button>
+        <button id="musicToggle" class="btn ghost">🎵 播放 / 暂停音乐</button>
+      </div>
+
+      <div class="scroll-hint">下滑继续 ⬇</div>
+    </div>
+  </section>
+
+  <!-- 关卡一：身份确认 -->
+  <section class="section profile reveal" id="profile" data-step="1">
+    <div class="container">
+      <h2 class="section-title">关卡一：身份确认</h2>
+      <p class="section-subtitle">系统核对玩家信息，这一关你已经满分通关。</p>
+
+      <div class="profile-card">
+        <div class="profile-main">
+          <div class="profile-name">点点</div>
+          <div class="profile-birthday">生日 · 12 月 28 日</div>
+          <div class="tags">
+            <span class="tag">温柔</span>
+            <span class="tag">嘴硬心软</span>
+            <span class="tag">恋爱脑</span>
+          </div>
+        </div>
+
+        <p class="profile-text">
+          备注：表面嘴硬，内心超软，对喜欢的人认真投入，是个有点倔、但很温柔的恋爱脑玩家。<br />
+          第 22 级开始，请继续温柔，但也要多给自己一点偏爱和耐心。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 关卡二：属性面板 -->
+  <section class="section stats reveal" id="stats" data-step="2">
+    <div class="container">
+      <h2 class="section-title">关卡二：属性面板 · Lv.22</h2>
+      <p class="section-subtitle">以下数据来自「点点观察报告」，真实有效，不支持反驳。</p>
+
+      <div class="stats-card">
+        <div class="stat-row" data-value="80">
+          <div class="stat-header">
+            <span class="stat-name">勇气值</span>
+            <span class="stat-value">80 / 100</span>
+          </div>
+          <div class="stat-bar"><div class="stat-fill"></div></div>
+          <p class="stat-desc">会害怕、会犹豫，但只要认定了，就还是会咬咬牙往前走的那种勇气。</p>
+        </div>
+
+        <div class="stat-row" data-value="100">
+          <div class="stat-header">
+            <span class="stat-name">温柔度</span>
+            <span class="stat-value">100 / 100</span>
+          </div>
+          <div class="stat-bar"><div class="stat-fill"></div></div>
+          <p class="stat-desc">对朋友、对喜欢的人、对这个世界，都有一份“嘴上嫌弃、行动诚实”的温柔。</p>
+        </div>
+
+        <!-- 运气值 -->
+        <div class="stat-row" data-type="luck" data-initial="60" data-final="100">
+          <div class="stat-header">
+            <span class="stat-name">运气值</span>
+            <span class="stat-value" id="luckText">60 / 100</span>
+          </div>
+          <div class="stat-bar"><div class="stat-fill" id="luckFill"></div></div>
+          <p class="stat-desc stat-extra" id="luckExtra">当前状态：暂定 80 / 100（通关小游戏解锁 100）</p>
+        </div>
+
+        <div class="stat-row" data-value="70">
+          <div class="stat-header">
+            <span class="stat-name">搞怪指数</span>
+            <span class="stat-value">70 / 100</span>
+          </div>
+          <div class="stat-bar"><div class="stat-fill"></div></div>
+          <p class="stat-desc">表面一本正经，熟了之后会慢慢解锁奇奇怪怪的小脑洞，是气氛值的隐藏贡献者。</p>
+        </div>
+      </div>
+
+      <p class="stats-footnote">系统提示：22 级以后，主线任务为「好好生活，好好恋爱，更好地爱自己」。</p>
+    </div>
+  </section>
+
+  <!-- 关卡三：祝福卡片 -->
+  <section class="section cards reveal" id="cards" data-step="3">
+    <div class="container">
+      <h2 class="section-title">关卡三：祝福卡牌抽抽乐</h2>
+      <p class="section-subtitle">随便点几张卡，看看 22 岁的点点被安排了些什么小惊喜。</p>
+
+      <div class="cards-meta">
+        <div class="cards-count" id="flipCountText">已翻卡：0 次</div>
+        <div class="cards-hint">（翻着翻着，右下角的 ★ 会醒）</div>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid">
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-front">今日签 · 01</div>
+            <div class="card-back"><p>这一年，所有你偷偷熬过的难过，都会在某个不经意的瞬间，变成别人眼里「好厉害啊」的底气。</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-front">今日签 · 02</div>
+            <div class="card-back"><p>你可以继续温柔，但不必对所有事都妥协。被好好对待，是你的底线，不是奢侈品。</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-front">今日签 · 03</div>
+            <div class="card-back"><p>恋爱脑没关系，只要那个人也愿意把你当成人生重点章节。22 岁的题目里，「被偏爱」这道题请一定要选对答案。</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-front">今日签 · 04</div>
+            <div class="card-back"><p>你不需要一直很棒才值得被爱。就算偶尔情绪崩一崩、状态差一点，也有人会愿意和你站在同一边。</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-front">今日签 · 05</div>
+            <div class="card-back"><p>希望你在很久以后回头看 22 岁，会觉得：啊，那是我认真爱自己、也被好好放在心上、闪闪发光的一年。</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-inner">
+            <div class="card-front">今日签 · 06</div>
+            <div class="card-back"><p>请相信，你所有「嘴上没说出口」的期待，宇宙都听到了一点点，它只是在慢慢往你这边移动。</p></div>
+          </div>
+        </div>
+
+        <!-- SSR最后一张 -->
+        <div class="card ssr locked" id="ssrCard">
+          <div class="card-inner">
+            <div class="card-front">
+              <div class="ssr-badge">SSR</div>
+              <div class="ssr-title">制作人留言</div>
+              <div class="ssr-sub">只给你看</div>
+              <div class="ssr-lock">🔒</div>
+              <div class="ssr-tip">点开它</div>
+            </div>
+            <div class="card-back">
+              <div class="producer-note">
+                <div class="producer-title">许伟奇留言</div>
+                <p class="producer-line">年年约，常相见</p>
+                <p class="producer-line">但无事，身强健</p>
+                <p class="producer-line strong">点点，22岁生日快乐</p>
+                <p class="producer-sign">—— 许伟奇</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="cards-tip">小提示：可以多点几次，祝福不会用完，但好运会越攒越多。</p>
+    </div>
+  </section>
+
+  <!-- 留言板：追加模式（永久保留） -->
+  <section class="section board reveal" id="board" data-step="4">
+    <div class="container">
+      <h2 class="section-title">留言板：写给未来很多次的点点</h2>
+      <p class="section-subtitle">这里的留言会永久留在这台设备里。想写就写，不想写也没关系。</p>
+
+      <div class="board-card">
+        <label class="wish-label" for="boardInput">想留一句什么？</label>
+        <textarea id="boardInput" class="wish-input" rows="4"
+          placeholder="比如：今天我又更偏爱自己一点了。"></textarea>
+
+        <div class="wish-actions">
+          <button class="btn primary" id="boardAddBtn">把这句话放进留言板</button>
+          <button class="btn ghost" id="boardClearBtn">清空输入框</button>
+        </div>
+
+        <div class="board-meta">
+          <span id="boardInfo">状态：还没有任何留言。</span>
+          <button class="btn tiny" id="boardClearAllBtn" type="button">清空全部留言</button>
+        </div>
+
+        <div class="board-list" id="boardList" aria-label="留言列表"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 小游戏关卡 -->
+  <section class="section game reveal" id="game" data-step="5">
+    <div class="container">
+      <h2 class="section-title">小游戏关卡：星光猎手</h2>
+      <p class="section-subtitle">20 秒内收集 22 颗星。金色暴击、蓝色加时、粉色连击，玩着玩着就会很开心。</p>
+
+      <div class="game-card">
+        <div class="game-top">
+          <div class="game-stat">时间：<span id="gameTime">20.0</span>s</div>
+          <div class="game-stat">分数：<span id="gameScore">0</span></div>
+          <div class="game-stat">目标：22</div>
+        </div>
+
+        <div class="game-stage" id="gameStage" aria-label="星星舞台">
+          <div class="game-center">
+            <div class="game-title">点点，准备好了吗</div>
+            <div class="game-desc">点“开始”之后，星星会掉下来。</div>
+            <button class="btn primary" id="gameStartBtn">开始</button>
+          </div>
+        </div>
+
+        <div class="game-bottom">
+          <button class="btn ghost" id="gameRetryBtn" disabled>再来一次</button>
+          <span class="game-tip" id="gameTip">提示：蓝星会加时，金星会暴击。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结尾页：成就墙 + 收尾 -->
+  <section class="section finale reveal" id="finale" data-step="6">
+    <div class="container">
+      <h2 class="section-title">最终关：第 22 级，通关成功</h2>
+      <p class="section-subtitle">这一关没有时间限制，也没有标准答案，只需要你慢慢、好好地生活。</p>
+
+      <div class="finale-box">
+        <div class="firework firework-1"></div>
+        <div class="firework firework-2"></div>
+        <div class="firework firework-3"></div>
+
+        <p class="finale-text" id="finaleText">
+          生日快乐，点点。<br />
+          愿你被温柔以待，也学会更坚定地喜欢自己。<br />
+          愿你在往后的很多很多个 12 月 28 日回头看时，<br />
+          22 岁那年，一切都变得越来越好。
+        </p>
+
+        <div class="achievement-wall">
+          <div class="wall-title">当次成就墙（刷新会重置）</div>
+          <div class="wall-grid" id="achGrid"></div>
+        </div>
+
+        <div class="finale-actions">
+          <button class="btn primary" id="replayBtn">再从第 1 屏逛一遍</button>
+          <button class="btn ghost" id="extraFireBtn" disabled>再放一次烟花</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ★ 隐藏副本弹窗（031228） -->
+  <div class="modal" id="secretModal" aria-hidden="true">
+    <div class="modal-card">
+      <button class="modal-close" id="secretClose" aria-label="关闭">×</button>
+      <h2 class="modal-title">隐藏副本 · 予你</h2>
+
+      <div id="secretLock">
+        <p class="modal-text">这里有一页只给你看的话，不过要先输入一个小密码才能解锁。</p>
+
+        <input type="password" id="secretPassword" class="modal-input"
+          placeholder="请输入 6 位密码" maxlength="6" />
+
+        <button class="btn primary modal-btn" id="secretUnlockBtn">解锁</button>
+
+        <p class="modal-hint" id="secretLockInfo">小提示：是一个和 12·28 有关的数字。</p>
+      </div>
+
+      <div id="secretBody" class="modal-body">
+        <p class="modal-text">
+          22 岁这天，想给你在这里留一页小小的「点点存档」。<br />
+          谢谢你一直这么温柔，又这么认真地在生活、在成长、在喜欢这个世界。<br />
+          有时候你可能会因为一些事情陷入纠结，<br />
+          但在我眼里，你已经是那种很难得、值得被好好放在心上的人。<br />
+          希望无论以后遇到什么事，你都不要怀疑这一点：<br />
+          你可以温柔，也可以有点固执，但绝对不需要委屈自己去迎合谁。<br />
+          被尊重、被理解、被好好珍惜，对你来说应该是「日常配置」。<br />
+        </p>
+        <p class="modal-footnote">—— 这段话，予你一人</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SSR 上锁卡解锁弹窗（旧城以西） -->
+  <div class="modal" id="ssrModal" aria-hidden="true">
+    <div class="modal-card">
+      <button class="modal-close" id="ssrClose" aria-label="关闭">×</button>
+      <h2 class="modal-title">SSR · 制作人留言</h2>
+
+      <p class="modal-text">这张卡有点特别，我给它加了个锁。</p>
+      <input type="text" id="ssrPassword" class="modal-input"
+        placeholder="请输入口令" maxlength="20" />
+      <button class="btn primary modal-btn" id="ssrUnlockBtn">解锁并翻开</button>
+
+      <p class="modal-hint" id="ssrHint">提示：制作者最喜欢的一杯咖啡</p>
+      <p class="modal-hint danger" id="ssrInfo"></p>
+    </div>
+  </div>
+
+  <!-- 终极密语入口（点击22三次才出现） -->
+  <div class="modal" id="spellModal" aria-hidden="true">
+    <div class="modal-card">
+      <button class="modal-close" id="spellClose" aria-label="关闭">×</button>
+      <h2 class="modal-title">密语入口</h2>
+
+      <p class="modal-text">只要你输入对一句话，我就把最后的烟花给你。</p>
+      <input type="text" id="spellInput" class="modal-input" placeholder="请输入密语" maxlength="20" />
+      <button class="btn primary modal-btn" id="spellBtn">确认</button>
+
+      <p class="modal-hint" id="spellHint">小提示：制作者一直在追求的一座城</p>
+      <p class="modal-hint danger" id="spellInfo"></p>
+    </div>
+  </div>
+
+  <!-- 终极留言弹窗 -->
+  <div class="modal" id="finalModal" aria-hidden="true">
+    <div class="modal-card">
+      <button class="modal-close" id="finalClose" aria-label="关闭">×</button>
+      <h2 class="modal-title">你输入对了。</h2>
+
+      <div class="modal-body show">
+        <p class="modal-text">
+          不藏了：<br />
+          这段话只给你一个人看——<br />
+          你是我会反复心软的例外。<br /><br />
+          —— 许伟奇
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
